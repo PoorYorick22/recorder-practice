@@ -1,1 +1,43 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recorder practice</title><meta http-equiv="refresh" content="0;url=hot-cross-fun/"></head><body><a href="hot-cross-fun/">Hot Cross Fun practice</a></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Recorder practice</title><style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:manipulation}[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:#1C3F95;color:#fff;font-family:system-ui,"Segoe UI",Arial,sans-serif;font-weight:800}
+button{font:inherit;border:0;border-radius:3vmin;background:#fffdf6;color:#1d2b2d;padding:0;cursor:pointer}button:active{background:#F26E21}
+h1{font-size:8vmin;margin:0}p{font-size:4.5vmin;margin:0;min-height:6vmin}
+#gate{height:100%;display:flex;align-items:center;justify-content:center;gap:8vmin;padding:3vmin;text-align:center}
+#d{display:flex;gap:3vmin;justify-content:center;margin:6vmin 0 5vmin}#d i{width:7vmin;height:7vmin;border-radius:50%;border:.8vmin solid #b9c8ee}#d i.on{background:#F26E21;border-color:#fff}
+#k{display:grid;grid-template-columns:repeat(3,20vmin);grid-auto-rows:20vmin;gap:2.5vmin}#k button{font-size:9vmin}#k button.s{font-size:4.2vmin}
+#menu{height:100%;overflow-y:auto;padding:5vmin;touch-action:pan-y}#top{display:flex;flex-wrap:wrap;gap:3vmin;align-items:center;margin-bottom:5vmin}#top h1{flex:1}
+#top button{font-size:3.6vmin;padding:0 4vmin;height:11vmin;background:#1C3F95;color:#fff;border:.5vmin solid #b9c8ee}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(70vmin,100%),1fr));gap:4vmin}#list button{min-height:28vmin;font-size:6.5vmin;padding:3vmin}
+#play{position:fixed;inset:0;width:100%;height:100%;border:0;background:#1C3F95}
+@media(orientation:portrait){#gate{flex-direction:column;gap:4vmin}}
+</style></head><body>
+<div id="gate" hidden><div><h1>Recorder practice</h1><div id="d"></div><p id="m" role="status"></p></div><div id="k"></div></div>
+<div id="menu" hidden><div id="top"><h1>Pick a song</h1><button id="full">Full screen</button><button id="lock">Lock</button></div><div id="list"></div><p id="n" role="status"></p></div>
+<script>(function(){
+var N=4,ITER=2000000,code='',busy=false,key=null,songs=[],frame=null,url=null,opening=0,$=function(i){return document.getElementById(i)},S='recorder-practice-key';
+var store={get:function(){try{return localStorage.getItem(S)}catch(e){return null}},set:function(v){try{v?localStorage.setItem(S,v):localStorage.removeItem(S)}catch(e){}}};
+var hex=function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')},unhex=function(s){return new Uint8Array((s.match(/../g)||[]).map(function(x){return parseInt(x,16)}))};
+var get=function(f,o){return fetch(f,o).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).catch(function(){throw Error('load')})};
+// every .bin file: 16 bytes salt, 12 bytes iv, then the encrypted content
+var open_=function(b,k){return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(16,28)},k,b.slice(28))},imp=function(raw){return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])};
+async function unlock(raw,b){var k=await imp(raw),t=new TextDecoder().decode(await open_(b,k));key=k;songs=JSON.parse(t);store.set(hex(raw));$('gate').hidden=true;$('menu').hidden=false;list();route()}
+function gate(t){$('menu').hidden=true;$('gate').hidden=false;code='';dots();$('m').textContent=t||'Enter the class code'}
+function dots(){$('d').innerHTML='';for(var i=0;i<N;i++){var e=document.createElement('i');if(i<code.length)e.className='on';$('d').appendChild(e)}}
+async function press(c){if(busy||$('gate').hidden)return;code=c==='Clear'?'':c==='Back'?code.slice(0,-1):(code+c).slice(0,N);dots();$('m').textContent='Enter the class code';if(code.length<N)return;
+ busy=true;$('m').textContent='Opening…';try{var b=await get('menu.bin',{cache:'no-cache'}),p=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']);
+ await unlock(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:ITER},p,256),b)}
+ catch(e){gate(e.message==='load'?'Could not load. Check the internet and try again.':'That code did not work. Try again.')}busy=false}
+function list(){$('list').innerHTML='';songs.forEach(function(s){var b=document.createElement('button');b.textContent=s.title;b.onclick=function(){location.hash=s.id};$('list').appendChild(b)})}
+function close_(){opening++;if(frame){frame.remove();frame=null}if(url){URL.revokeObjectURL(url);url=null}$('n').textContent=''}
+// the address after # picks the song, so the Back button and direct links work
+async function route(){close_();if(!key)return;var id=decodeURIComponent(location.hash.slice(1)),s=songs.find(function(x){return x.id===id}),me=opening;if(!s)return;$('n').textContent='Opening '+s.title+'…';
+ try{var h=await open_(await get(s.id+'.bin?v='+s.v),key);if(me!==opening)return;url=URL.createObjectURL(new Blob([h],{type:'text/html'}));frame=document.createElement('iframe');frame.id='play';frame.name='songs';frame.title=s.title;frame.allow='fullscreen; autoplay; screen-wake-lock';frame.src=url;document.body.appendChild(frame);$('n').textContent='';frame.focus()}
+ catch(e){if(me===opening)$('n').textContent='Could not open that song. Check the internet and tap it again.';if(location.hash)history.replaceState(null,'',location.pathname)}}
+addEventListener('hashchange',route);addEventListener('message',function(e){if(frame&&e.source===frame.contentWindow&&e.data==='songs'){history.replaceState(null,'',location.pathname);close_()}});
+document.addEventListener('keydown',function(e){if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('Back')});
+['1','2','3','4','5','6','7','8','9','Clear','0','Back'].forEach(function(c){var b=document.createElement('button');b.textContent=c;if(c.length>1)b.className='s';b.onclick=function(){press(c)};$('k').appendChild(b)});
+$('lock').onclick=function(){store.set(null);key=null;songs=[];$('list').innerHTML='';gate()};
+var el=document.documentElement;if(!el.requestFullscreen)$('full').hidden=true;$('full').onclick=function(){document.fullscreenElement?document.exitFullscreen():el.requestFullscreen().catch(function(){})};
+(async function(){var k=store.get();if(!k)return gate();try{var b=await get('menu.bin',{cache:'no-cache'});await unlock(unhex(k),b)}catch(e){if(e.message!=='load')store.set(null);gate(e.message==='load'?'Could not load. Check the internet and try again.':'')}})();
+})()</script></body></html>
