@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Hot Cross Fun practice</title><style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+html,body{height:100%;margin:0;background:#1C3F95;color:#fff;font-family:system-ui,"Segoe UI",Arial,sans-serif;font-weight:800}
+body{display:flex;align-items:center;justify-content:center;gap:8vmin;padding:3vmin}
+.l{text-align:center}h1{font-size:9vmin;margin:0 0 2vmin}p{font-size:4.5vmin;margin:0;min-height:6vmin}
+#d{display:flex;gap:3vmin;justify-content:center;margin:5vmin 0}#d i{width:7vmin;height:7vmin;border-radius:50%;border:.8vmin solid #b9c8ee}#d i.on{background:#F26E21;border-color:#fff}
+#k{display:grid;grid-template-columns:repeat(3,20vmin);grid-auto-rows:20vmin;gap:2.5vmin}
+button{font:inherit;font-size:9vmin;border:0;border-radius:3vmin;background:#fffdf6;color:#1d2b2d;padding:0}button:active{background:#F26E21}button.s{font-size:4.2vmin}
+@media(orientation:portrait){body{flex-direction:column;gap:4vmin}}
+</style></head><body><div class="l"><h1>Hot Cross Fun</h1><div id="d"></div><p id="m" role="status">Enter the class code</p></div><div id="k"></div><script>
+(function(){var N=4,code='',busy=false,$=function(i){return document.getElementById(i)},say=function(t){$('m').textContent=t};
+var data=null,load=function(){return data=data||fetch('page.bin').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).catch(function(){data=null;throw Error('load')})};load().catch(function(){});
+function dots(){$('d').innerHTML='';for(var i=0;i<N;i++){var e=document.createElement('i');if(i<code.length)e.className='on';$('d').appendChild(e)}}
+function press(c){if(busy)return;if(c==='clear')code='';else if(c==='back')code=code.slice(0,-1);else if(code.length<N)code+=c;dots();if(code.length===N)open_();else say('Enter the class code')}
+async function open_(){busy=true;say('Opening…');try{var b=await load(),C=crypto.subtle,k=await C.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+ k=await C.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b.slice(0,16),iterations:2000000},k,{name:'AES-GCM',length:256},false,['decrypt']);
+ var h=new TextDecoder().decode(await C.decrypt({name:'AES-GCM',iv:b.slice(16,28)},k,b.slice(28)));document.removeEventListener('keydown',key);document.open();document.write(h);document.close()}
+ catch(e){busy=false;code='';dots();say(e.message==='load'?'Could not load. Check the internet and try again.':'That code did not work. Try again.')}}
+function key(e){if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('back')}
+document.addEventListener('keydown',key);
+['1','2','3','4','5','6','7','8','9','clear','0','back'].forEach(function(c){var b=document.createElement('button');b.textContent=c==='clear'?'Clear':c==='back'?'Back':c;if(c.length>1)b.className='s';b.onclick=function(){press(c)};$('k').appendChild(b)});dots()})();
+</script></body></html>
